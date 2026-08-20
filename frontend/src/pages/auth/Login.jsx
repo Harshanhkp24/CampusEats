@@ -32,6 +32,12 @@ const roleRedirectPath = role => {
   return "/student/home";
 };
 
+const getApiErrorMessage = (err, fallback) =>
+  err?.response?.data?.message ||
+  (err?.request
+    ? "Could not reach the server. Check your connection and try again."
+    : fallback);
+
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -84,7 +90,7 @@ export default function Login() {
       login(res.data);
       navigate(roleRedirectPath(res.data.user.role), { replace: true });
     } catch (err) {
-      setError(err?.response?.data?.message || "Login failed. Please try again.");
+      setError(getApiErrorMessage(err, "Login failed. Check your details and try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -101,6 +107,16 @@ export default function Login() {
 
     if (password !== confirmPassword) {
       setError("Password and confirm password do not match.");
+      return;
+    }
+
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+
+    if (!/^\d{10}$/.test(phone.trim())) {
+      setError("Phone number must contain exactly 10 digits.");
       return;
     }
 
@@ -123,7 +139,7 @@ export default function Login() {
         `${activeRoleConfig.label} account created successfully. Please log in.`,
       );
     } catch (err) {
-      setError(err?.response?.data?.message || "Registration failed. Please try again.");
+      setError(getApiErrorMessage(err, "Registration failed. Check your details and try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -258,8 +274,12 @@ export default function Login() {
                           value={phone}
                           onChange={e => setPhone(e.target.value)}
                           type="tel"
+                          inputMode="numeric"
+                          pattern="[0-9]{10}"
+                          minLength={10}
+                          maxLength={10}
                           required
-                          placeholder="Enter phone number"
+                          placeholder="10-digit phone number"
                           className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 py-3 text-sm sm:text-base outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200"
                         />
                       </div>
@@ -291,12 +311,16 @@ export default function Login() {
                       value={password}
                       onChange={e => setPassword(e.target.value)}
                       type="password"
-                      autoComplete="current-password"
+                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                      minLength={mode === "register" ? 6 : undefined}
                       required
                       placeholder="Enter password"
                       className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 py-3 text-sm sm:text-base outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200"
                     />
                   </div>
+                  {mode === "register" && (
+                    <p className="mt-1 text-xs text-slate-500">Use at least 6 characters.</p>
+                  )}
                 </div>
 
                 {mode === "register" && (
@@ -308,6 +332,8 @@ export default function Login() {
                         value={confirmPassword}
                         onChange={e => setConfirmPassword(e.target.value)}
                         type="password"
+                        autoComplete="new-password"
+                        minLength={6}
                         required
                         placeholder="Re-enter password"
                         className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 py-3 text-sm sm:text-base outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200"

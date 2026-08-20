@@ -4,6 +4,8 @@ const User = require('../models/User')
 const Shop = require('../models/Shop')
 
 const REGISTRABLE_ROLES = ['student', 'vendor']
+const PHONE_PATTERN = /^\d{10}$/
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const normalizeRole = role => {
   if (!role) return null
@@ -17,8 +19,28 @@ const validateRegistrationPayload = payload => {
   const password = payload.password
   const role = normalizeRole(payload.role) || 'student'
 
-  if (!name || !email || !phone || !password) {
-    return { message: 'Name, email, phone and password are required' }
+  if (!name) {
+    return { message: 'Full name is required' }
+  }
+
+  if (!email) {
+    return { message: 'Email is required' }
+  }
+
+  if (!EMAIL_PATTERN.test(email)) {
+    return { message: 'Enter a valid email address' }
+  }
+
+  if (!phone) {
+    return { message: 'Phone number is required' }
+  }
+
+  if (!PHONE_PATTERN.test(phone)) {
+    return { message: 'Phone number must contain exactly 10 digits' }
+  }
+
+  if (!password) {
+    return { message: 'Password is required' }
   }
 
   if (password.length < 6) {
@@ -69,7 +91,14 @@ exports.register = async (req, res) => {
       return res.status(409).json({ message: 'User already exists' })
     }
 
-    res.status(500).json({ message: 'Server error' })
+    if (error?.name === 'ValidationError') {
+      const message = Object.values(error.errors)
+        .map(fieldError => fieldError.message)
+        .join('. ')
+      return res.status(400).json({ message })
+    }
+
+    res.status(500).json({ message: 'Unable to create account right now. Please try again.' })
   }
 }
 
