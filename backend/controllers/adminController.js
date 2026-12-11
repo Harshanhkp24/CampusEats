@@ -1,4 +1,5 @@
 const mongoose = require('mongoose')
+const bcrypt = require('bcryptjs')
 const Item = require('../models/Item')
 const Order = require('../models/Order')
 const Shop = require('../models/Shop')
@@ -121,6 +122,51 @@ exports.getVendors = async (req, res) => {
 
     res.json(vendorList)
   } catch (error) {
+    res.status(500).json({ message: error.message })
+  }
+}
+
+exports.createVendor = async (req, res) => {
+  try {
+    const { name, email, phone, password } = req.body
+    const normalizedName = name?.trim()
+    const normalizedEmail = email?.trim().toLowerCase()
+    const normalizedPhone = phone?.trim()
+
+    if (!normalizedName || !normalizedEmail || !normalizedPhone || !password) {
+      return res.status(400).json({ message: 'Name, email, phone and password are required' })
+    }
+    if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
+      return res.status(400).json({ message: 'Enter a valid email address' })
+    }
+    if (!/^\d{10}$/.test(normalizedPhone)) {
+      return res.status(400).json({ message: 'Phone number must contain exactly 10 digits' })
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' })
+    }
+    if (await User.exists({ email: normalizedEmail })) {
+      return res.status(409).json({ message: 'An account with this email already exists' })
+    }
+
+    const vendor = await User.create({
+      name: normalizedName,
+      email: normalizedEmail,
+      phone: normalizedPhone,
+      password: await bcrypt.hash(password, 10),
+      role: 'vendor',
+    })
+    res.status(201).json({
+      _id: vendor._id,
+      name: vendor.name,
+      email: vendor.email,
+      phone: vendor.phone,
+      role: vendor.role,
+    })
+  } catch (error) {
+    if (error?.code === 11000 && error?.keyPattern?.email) {
+      return res.status(409).json({ message: 'An account with this email already exists' })
+    }
     res.status(500).json({ message: error.message })
   }
 }

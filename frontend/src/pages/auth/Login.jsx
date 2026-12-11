@@ -7,7 +7,7 @@ import { useAuth } from "../../context/AuthContext";
 
 const ROLE_OPTIONS = [
   { id: "student", label: "Student", canRegister: true },
-  { id: "vendor", label: "Manager", canRegister: true },
+  { id: "vendor", label: "Manager", canRegister: false },
   { id: "chef", label: "Chef", canRegister: false },
   { id: "admin", label: "Admin", canRegister: false },
 ];
@@ -101,7 +101,7 @@ export default function Login() {
     if (isSubmitting) return;
 
     if (!activeRoleConfig?.canRegister) {
-      setError("Chef/Admin accounts can only be created by manager or platform admin.");
+      setError("Student accounts can register here. Managers are created by an admin, and chefs are created by their manager.");
       return;
     }
 
@@ -344,7 +344,9 @@ export default function Login() {
 
                 {!activeRoleConfig?.canRegister && mode === "register" && (
                   <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
-                    This role cannot self-register. Contact your manager/platform admin.
+                    {activeRole === "vendor"
+                      ? "Manager accounts can only be created by a platform admin."
+                      : "This role cannot self-register. Contact your manager or platform admin."}
                   </p>
                 )}
 

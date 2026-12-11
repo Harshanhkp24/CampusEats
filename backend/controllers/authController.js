@@ -1,9 +1,10 @@
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
+const mongoose = require('mongoose')
 const User = require('../models/User')
 const Shop = require('../models/Shop')
 
-const REGISTRABLE_ROLES = ['student', 'vendor']
+const REGISTRABLE_ROLES = ['student']
 const PHONE_PATTERN = /^\d{10}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -48,7 +49,7 @@ const validateRegistrationPayload = payload => {
   }
 
   if (!REGISTRABLE_ROLES.includes(role)) {
-    return { message: 'Only student and vendor registration is allowed' }
+    return { message: 'Only students can self-register. Manager accounts must be created by an admin.' }
   }
 
   return {
@@ -163,6 +164,12 @@ exports.login = async (req, res) => {
       },
     })
   } catch (error) {
+    console.error('Login failed:', error)
+    if (error.name === 'MongooseServerSelectionError' || mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        message: 'Database unavailable. Check MongoDB Atlas Network Access and retry login.',
+      })
+    }
     res.status(500).json({ message: 'Server error' })
   }
 }

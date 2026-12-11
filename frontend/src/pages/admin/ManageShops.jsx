@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import AppLayout from "../../components/layout/AppLayout";
-import { getVendors } from "../../api/adminApi";
+import { createVendor, getVendors } from "../../api/adminApi";
 import {
   assignVendorToShop,
   closeShop,
@@ -19,6 +19,7 @@ export default function ManageShops() {
   const [vendors, setVendors] = useState([]);
   const [shopName, setShopName] = useState("");
   const [ownerId, setOwnerId] = useState("");
+  const [managerForm, setManagerForm] = useState({ name: "", email: "", phone: "", password: "" });
   const [shopAssignments, setShopAssignments] = useState({});
   const [message, setMessage] = useState("");
 
@@ -85,6 +86,20 @@ export default function ManageShops() {
     }
   };
 
+  const handleCreateManager = async (e) => {
+    e.preventDefault();
+    setMessage("");
+    try {
+      const { data: manager } = await createVendor(managerForm);
+      setManagerForm({ name: "", email: "", phone: "", password: "" });
+      setOwnerId(manager._id);
+      setMessage(`Manager account created for ${manager.name}. Assign this manager to a shop below.`);
+      await loadData();
+    } catch (err) {
+      setMessage(err?.response?.data?.message || "Failed to create manager account.");
+    }
+  };
+
   const handleAssignVendor = async (shop) => {
     setMessage("");
 
@@ -121,6 +136,14 @@ export default function ManageShops() {
       <div className="py-4 sm:py-6 text-white">
         <h1 className="text-2xl sm:text-3xl font-bold mb-6">Manage Shops</h1>
 
+        <form onSubmit={handleCreateManager} className="bg-gray-900 rounded-2xl p-4 sm:p-6 grid md:grid-cols-5 gap-3 mb-6">
+          <input value={managerForm.name} onChange={(e) => setManagerForm({ ...managerForm, name: e.target.value })} placeholder="Manager name" className="p-3 rounded bg-gray-800" required />
+          <input value={managerForm.email} onChange={(e) => setManagerForm({ ...managerForm, email: e.target.value })} type="email" placeholder="Manager email" className="p-3 rounded bg-gray-800" required />
+          <input value={managerForm.phone} onChange={(e) => setManagerForm({ ...managerForm, phone: e.target.value })} type="tel" pattern="[0-9]{10}" maxLength={10} placeholder="10-digit phone" className="p-3 rounded bg-gray-800" required />
+          <input value={managerForm.password} onChange={(e) => setManagerForm({ ...managerForm, password: e.target.value })} type="password" minLength={6} placeholder="Temporary password" className="p-3 rounded bg-gray-800" required />
+          <button className="bg-blue-600 rounded-lg px-4 py-3 font-semibold">Create Manager</button>
+        </form>
+
         <form
           onSubmit={handleCreateShop}
           className="bg-gray-900 rounded-2xl p-4 sm:p-6 grid md:grid-cols-3 gap-3 mb-6"
@@ -139,7 +162,7 @@ export default function ManageShops() {
             className="p-3 rounded bg-gray-800"
             required
           >
-            <option value="">Assign Vendor</option>
+            <option value="">Assign Manager</option>
             {availableVendors.map((vendor) => (
               <option key={vendor._id} value={vendor._id}>
                 {vendor.name} ({vendor.email})
@@ -170,7 +193,7 @@ export default function ManageShops() {
                   <div>
                     <p className="font-semibold">{shop.name}</p>
                     <p className="text-sm text-gray-400">
-                      Vendor: {vendorNameById.get(assignedOwnerId) || "Unassigned"}
+                      Manager: {vendorNameById.get(assignedOwnerId) || "Unassigned"}
                     </p>
                   </div>
 
@@ -204,7 +227,7 @@ export default function ManageShops() {
                     }
                     className="p-3 rounded bg-gray-800"
                   >
-                    <option value="">Select Vendor</option>
+                    <option value="">Select Manager</option>
                     {eligibleVendors.map((vendor) => (
                       <option key={vendor._id} value={vendor._id}>
                         {vendor.name} ({vendor.email})
@@ -216,7 +239,7 @@ export default function ManageShops() {
                     onClick={() => handleAssignVendor(shop)}
                     className="bg-orange-500 rounded-lg px-4 py-2 text-sm font-semibold"
                   >
-                    Assign Vendor
+                    Assign Manager
                   </button>
                 </div>
               </div>
